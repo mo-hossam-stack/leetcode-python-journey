@@ -17,10 +17,10 @@ for file in $files; do
 
   if [ "$folder" = "daily_challenges" ]; then
     today=$(LC_ALL=C date "+%B %d, %Y")
-    git commit -m "feat($folder): $today"
+    git commit -m "feat($folder): $today" || exit 1
   else
     filename=$(basename "$file")
-    git commit -m "feat($folder): add solution for '${filename}'"
+    git commit -m "feat($folder): add solution for '${filename}'" || exit 1
   fi
 done
 
@@ -34,7 +34,7 @@ if [ -n "$extra_changes" ]; then
   read -p "Do you want to commit them as 'chore: update project files'? (y/n): " confirm
   if [ "$confirm" == "y" ]; then
     git add $extra_changes
-    git commit -m "chore: update project files"
+    git commit -m "chore: update project files" || exit 1
   else
     echo "Skipped committing extra changes. Stashing them temporarily..."
     git stash push -u -k -m "smart_commit_auto_stash"
@@ -48,6 +48,11 @@ if git pull --rebase; then
   git push origin main
 else
   echo "Pull failed. Please resolve conflicts and run the script again."
+  if [ "$stash_needed" = true ]; then
+    echo "Restoring your skipped changes..."
+    git stash pop
+  fi
+  exit 1
 fi
 
 if [ "$stash_needed" = true ]; then
